@@ -35,19 +35,10 @@ public class AuthenticationSuccessHandler implements org.springframework.securit
         final UserData userDetails = userDetailsService.retrieveUser(authentication.getName());
         final String jwtToken = tokenManager.generateJwtToken(userDetails);
         Cookie cookie = new Cookie("auth-token", jwtToken);
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(request.isSecure());
         response.addCookie(cookie);
-
-        if(authentication.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals(("ROLE_TRAINEE")))){
-            //Successful authentication
-            response.sendRedirect("/swagger-ui.html");
-
-        }
-
-        if(authentication.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals(("ROLE_ADMIN")))){
-            response.sendRedirect("/adminpage.html");
-
-        }
-
-
+        response.sendRedirect(request.getContextPath() + "/cal.html");
     }
 }

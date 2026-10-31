@@ -2,12 +2,12 @@ version: "3.3"
 
 services:
   db:
-    image: "postgres:14.1-alpine"
-    container_name: postgres14
+    image: "timescale/timescaledb:2.17.2-pg14"
+    container_name: fitexplorer-timescaledb
     user: postgres
     hostname: postreserv
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready", "-d", "fitexplorer "  ]
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d fitexplorer" ]
       interval: 30s
       timeout: 60s
       retries: 5
@@ -15,19 +15,32 @@ services:
       - POSTGRES_PASSWORD=123
       - POSTGRES_DB=fitexplorer
     ports:
-      - "5432:5432"
+      - "${DB_EXTERNAL_PORT:-5432}:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
 
   moneytransferapp:
     container_name: fitexplorer
     build: ./fitexplorerapp
     environment:
       - DB_SERV=postreserv
+      - DB_NAME=fitexplorer
+      - DB_USER=postgres
+      - DB_PASSWORD=123
+      - AI_API_BASE_URL=${AI_API_BASE_URL:-https://api.openai.com/v1}
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-}
     depends_on:
       db:
         condition: service_healthy
     ports:
       - "8080:8080"
+    volumes:
+      - /home/vladimir/activities:/home/vladimir/activities:ro
 
 
 networks:
   default:
+
+volumes:
+  timescale-data:

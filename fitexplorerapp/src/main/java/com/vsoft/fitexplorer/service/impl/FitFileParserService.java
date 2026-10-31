@@ -15,6 +15,14 @@ import java.util.List;
 @Service
 public class FitFileParserService {
     public FitFileData parseFitFile(InputStream fileInputStream) {
+        return parseFitFile(fileInputStream, false);
+    }
+
+    public FitFileData parseFitFileStrict(InputStream fileInputStream) {
+        return parseFitFile(fileInputStream, true);
+    }
+
+    private FitFileData parseFitFile(InputStream fileInputStream, boolean strict) {
         List<Coordinate> track = new ArrayList<>();
         FitFileData fitFileData = new FitFileData();
         try {
@@ -70,6 +78,7 @@ public class FitFileParserService {
             });
             decode.read(fileInputStream, mesgBroadcaster, mesgBroadcaster);
         } catch (FitRuntimeException e) {
+            if (strict) throw new IllegalArgumentException("Invalid or incomplete FIT file", e);
             e.printStackTrace();
         }
         fitFileData.setCoordinates(track);

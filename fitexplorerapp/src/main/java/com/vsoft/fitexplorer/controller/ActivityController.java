@@ -1,5 +1,9 @@
 package com.vsoft.fitexplorer.controller;
 
+import com.vsoft.fitexplorer.dto.HeatmapPoint;
+import com.vsoft.fitexplorer.dto.HeatmapSpot;
+import com.vsoft.fitexplorer.dto.HeatmapSpotActivities;
+import com.vsoft.fitexplorer.dto.HeatmapViewport;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.vsoft.fitexplorer.UserProfile;
 import com.vsoft.fitexplorer.dto.GarminAuthDetails;
@@ -8,6 +12,11 @@ import com.vsoft.fitexplorer.jpl.UserRepository;
 import com.vsoft.fitexplorer.service.impl.ActivityService;
 import com.vsoft.fitexplorer.service.impl.MapMyRunSyncService;
 import com.vsoft.fitexplorer.service.impl.SyncService;
+import com.vsoft.fitexplorer.service.impl.FolderImportService;
+import com.vsoft.fitexplorer.security.JwtUserDetailsService;
+import com.vsoft.fitexplorer.security.TokenManager;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.transaction.Transactional;
 import org.apache.commons.lang3.tuple.Pair;
@@ -15,6 +24,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.security.access.annotation.Secured;
+import com.vsoft.fitexplorer.Roles;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.multipart.MultipartFile;
@@ -46,6 +57,29 @@ public class ActivityController {
     @Autowired
     private MapMyRunSyncService mapMyRunSyncService;
 
+    @Autowired private FolderImportService folderImportService;
+    @Autowired private JwtUserDetailsService userDetailsService;
+    @Autowired private TokenManager tokenManager;
+
+    @PostMapping("import-folder")
+    @Secured(Roles.ROLE_PREFIX + Roles.ADMIN)
+    @Operation(summary = "Import FIT files from the configured activity folder",
+            description = "Imports up to limit new files (default 100, maximum 1000). "
+                    + "Previously imported file contents are skipped. Each file commits independently.")
+    public FolderImportService.ImportResult importFolder(@RequestParam(defaultValue = "100") int limit,
+                                                         HttpServletResponse response) throws IOException {
+        var user = userDetailsService.retrieveUser(userProfile.getUserName());
+        var result = folderImportService.importFolder(user, limit);
+        if (user.getId() != result.userId()) {
+            user.setId(result.userId());
+        }
+        var cookie = new Cookie("auth-token", tokenManager.generateJwtToken(user));
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        response.addCookie(cookie);
+        return result;
+    }
+
     //    @Secured(Roles.ROLE_PREFIX + Roles.TRAINEE)
     @GetMapping("/list")
     public List<FitActivityDTO> listActivitiesByUser() {
@@ -62,6 +96,24 @@ public class ActivityController {
     @Transactional
     public FitActivityDTO showActivity(int id) {
         return activityService.retrieveActivity(id, userProfile.getUserId());
+    }
+
+    @GetMapping(value = "/heatmap/spot", produces = "application/json")
+    @Operation(summary = "Your activities recorded within a radius of a heatmap spot")
+    public HeatmapSpotActivities spotActivities(@RequestParam double latitude, @RequestParam double longitude,
+            @RequestParam(defaultValue = "50") double radius, @RequestParam(defaultValue = "0") int offset) {
+        return activityService.loadSpotActivities(new HeatmapSpot(latitude, longitude, radius, offset),
+                userProfile.getUserId());
+    }
+
+    @GetMapping(value = "/heatmap/region", produces = "application/json")
+    @Operation(summary = "Heatmap cells for a viewport and zoom, scoped to the signed-in user")
+    public List<HeatmapPoint> regionalHeatmap(
+            @RequestParam double south, @RequestParam double north,
+            @RequestParam double west, @RequestParam double east, @RequestParam int zoom) {
+        return activityService.loadRegionalHeatmap(
+                new HeatmapViewport(south, north, west, east, zoom),
+                userProfile.getUserId());
     }
 
     @GetMapping("/heatmap")

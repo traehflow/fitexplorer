@@ -14,7 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 @Component
 public class JwtFilter extends OncePerRequestFilter {
     @Autowired
@@ -29,11 +29,8 @@ public class JwtFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 username = tokenManager.getUsernameFromToken(token);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | JwtException e) {
                 System.out.println("Unable to get JWT Token");
-                expireAuthCookie(response);
-            } catch (ExpiredJwtException e) {
-                System.out.println("JWT Token has expired");
                 expireAuthCookie(response);
             }
         } else {
@@ -59,6 +56,8 @@ public class JwtFilter extends OncePerRequestFilter {
     private static void expireAuthCookie(HttpServletResponse response) {
         var cookie = new Cookie("auth-token", null);
         cookie.setMaxAge(0);
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
         response.addCookie(cookie);
     }
 }

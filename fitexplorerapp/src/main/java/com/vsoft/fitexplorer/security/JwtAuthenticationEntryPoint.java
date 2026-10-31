@@ -18,8 +18,16 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint,
             response,
                          AuthenticationException authException) throws
             IOException, ServletException {
-            System.out.println(authException);
-
-        response.sendError(HttpServletResponse.SC_UNAUTHORIZED,"Unauthorized");
+        String accept = request.getHeader("Accept");
+        boolean pageRequest = "GET".equals(request.getMethod()) && (
+                "document".equals(request.getHeader("Sec-Fetch-Dest"))
+                || (accept != null && accept.toLowerCase(java.util.Locale.ROOT).contains("text/html"))
+                || request.getRequestURI().endsWith(".html")
+                || request.getRequestURI().equals(request.getContextPath() + "/"));
+        if (pageRequest) {
+            response.sendRedirect(request.getContextPath() + "/login.html");
+        } else {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        }
     }
 }

@@ -3,179 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Activity Map</title>
-    <!-- Include Leaflet CSS and JS -->
+    <title>Activity details</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <!-- Include Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        #map-container {
-            height: 60vh;
-        }
-
-        #map {
-            height: 100%;
-        }
-
-        .charts-container {
-            display: flex;
-            //flex-direction: column;  /* Align children vertically */
-            justify-content: space-between;
-            background-color: #fff;
-            padding: 10px;
-        }
-
-        .chart {
-            flex: 1;
-            margin-right: 20px;
-        }
+        body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
+        header, main { padding: 1rem; }
+        h1 { font-size: 1.5rem; margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+        h2 { font-size: 1.125rem; }
+        #map-container { height: 55vh; min-height: 240px; }
+        #map { height: 100%; }
+        .charts-container { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+        .chart-container { position: relative; height: 260px; min-width: 0; }
+        .split-chart { height: 320px; }
+        .split-table { max-height: 320px; overflow: auto; margin-top: 1rem; }
+        .split-toggle { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; font: inherit; cursor: pointer; }
+        .split-toggle:disabled { cursor: not-allowed; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 0.5rem; border-bottom: 1px solid #ddd; }
+        th { position: sticky; top: 0; background: #fff; }
+        .note { color: #555; }
     </style>
 </head>
 <body>
-
-<div id="map-container">
-    <div id="map"></div>
-</div>
-
-<div class="charts-container">
-    <p><canvas id="altitudeChart" class="chart"></canvas>
-    </p><p>
-    <canvas id="heartRateChart" class="chart"></canvas>
-</p>
-</div>
-
-<div id="length"></div>
-
-<script>
-    // Function to get query parameter from the URL
-    function getQueryParam(name) {
-        const urlParams = new URLSearchParams(window.location.search);
-        return urlParams.get(name);
-    }
-
-    // Get the 'id' parameter from the URL
-    const idParam = getQueryParam('id');
-
-    // Use the 'id' parameter to construct the API endpoint
-    const apiEndpoint = `/activities/val?id=${idParam}`;
-
-    // Initialize the map
-    const map = L.map('map').setView([42.68137698993087, 23.373442506417632], 13);
-
-    // Add OpenStreetMap tile layer
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
-
-    // Fetch data from the API
-    fetch(apiEndpoint)
-        .then(response => response.json())
-        .then(data => {
-            const fitUnitList = data.fitUnitList;
-
-            const coordinates = fitUnitList.filter(x => x.latitude != null && x.longitude != null).map(unit => [unit.latitude, unit.longitude]);
-            const timestamps = fitUnitList.map(unit => unit.timestamp);
-
-            // Calculate speeds, altitudes, and heart rates based on timestamps and data
-            const speeds = calculateParameter(fitUnitList, 'speed');
-            const altitudes = calculateParameter(fitUnitList, 'altitude');
-            const heartRates = calculateParameter(fitUnitList, 'heartRate');
-
-            const polyline = L.polyline(coordinates, {
-                color: 'blue',
-                weight: 5,
-                lineJoin: 'round'
-            }).addTo(map);
-
-            // Fit the map bounds to the polyline
-            map.fitBounds(polyline.getBounds());
-
-            const length = calculatePolylineLength(polyline);
-            document.getElementById('length').innerText = `Length of the polyline: ${length.toFixed(2)} meters`;
-
-            //createTimeDiagram('speedChart', 'Speed (km/h)', timestamps, speeds, 'green');
-            createTimeDiagram('altitudeChart', 'Altitude (m)', timestamps, altitudes, 'green');
-            createTimeDiagram('heartRateChart', 'Heart Rate (bpm)', timestamps, heartRates, 'green');
-        })
-        .catch(error => console.error('Error fetching data:', error));
-
-    // Function to calculate the length of a polyline
-    function calculatePolylineLength(polyline) {
-        const latLngs = polyline.getLatLngs();
-        let totalLength = 0;
-
-        for (let i = 1; i < latLngs.length; i++) {
-            const latLng1 = latLngs[i - 1];
-            const latLng2 = latLngs[i];
-            const distance = latLng1.distanceTo(latLng2); // Calculate distance between two points
-            totalLength += distance;
-        }
-
-        return totalLength;
-    }
-
-    // Function to calculate speeds, altitudes, or heart rates based on timestamps and data
-    function calculateParameter(data, parameter) {
-        return data.map(unit => unit[parameter]);
-    }
-
-    // Function to create time diagrams
-    function createTimeDiagram(containerId, label, timestamps, data, lineColor) {
-        const canvas = document.getElementById(containerId);
-        const ctx = canvas.getContext('2d');
-        const chart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: timestamps.map(timestamp => new Date(timestamp * 1000).toLocaleTimeString()),
-                datasets: [{
-                    label: label,
-                    data: data,
-                    borderColor: lineColor,
-                    borderWidth: 1,
-                    fill: false,
-                    pointRadius: 0,
-                    pointHoverRadius: 0
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    x: {
-                        //type: 'linear',
-                        position: 'bottom',
-                        ticks: {
-                            callback: function (value, index, values) {
-                                // Format the timestamp to time
-                                return new Date(value * 1000).toLocaleTimeString();
-                            }
-                        }
-                    },
-                    y: {
-                        //beginAtZero: true
-                    }
-                },
-                onHover: function (event, chartElement) {
-                    const points = chart.getElementsAtXAxis(event);
-                    if (points.length > 0) {
-                        const index = points[0].index;
-                        const latLng = L.latLng(polyline.getLatLngs()[index]);
-                        map.panTo(latLng);
-                    }
-                }
-            }
-        });
-        canvas.onclick = function (event) {
-            const points = chart.getElementsAtEvent(event);
-            if (points.length > 0) {
-                const index = points[0].index;
-                const latLng = L.latLng(polyline.getLatLngs()[index]);
-                map.panTo(latLng);
-            }
-        };
-    }
-</script>
-
+<header>
+    <h1 id="activity-name">Activity details</h1>
+    <div>Started: <time id="activity-start">Loading…</time></div>
+    <p id="length"></p>
+    <p id="activity-status" role="status">Loading activity…</p>
+</header>
+<div id="map-container"><div id="map"></div></div>
+<main>
+    <section aria-labelledby="splits-heading">
+        <h2 id="splits-heading">Time per kilometer</h2>
+        <p class="note" id="splits-note">Elapsed time includes pauses. Kilometer crossings are estimated between recorded samples. The final partial kilometer is shown separately.</p>
+        <button class="split-toggle" id="stopped-time-toggle" type="button" aria-pressed="true" disabled>Stopped time: included</button>
+        <p id="splits-status" role="status"></p>
+        <div id="splits-content">
+            <div class="chart-container split-chart"><canvas id="splitsChart" role="img" aria-label="Elapsed minutes per kilometer; values are listed in the table below."></canvas></div>
+            <div class="split-table">
+                <table><caption id="splits-caption">Times in minutes:seconds · elapsed</caption><thead><tr><th scope="col">Kilometer</th><th scope="col">Time</th><th id="splits-total-heading" scope="col">Total elapsed</th></tr></thead><tbody id="splits-rows"></tbody></table>
+            </div>
+        </div>
+    </section>
+    <div class="charts-container">
+        <section id="speed-section" hidden aria-labelledby="speed-heading">
+            <h2 id="speed-heading">Current speed</h2>
+            <p class="note">Speed in km/h, estimated from recorded distance or GPS points and smoothed with a 10-second average. Stops and missing readings are preserved.</p>
+            <p id="speed-status" role="status"></p>
+            <div id="speed-chart-container" class="chart-container"><canvas id="speedChart" role="img" aria-label="Cycling speed in kilometers per hour over time"></canvas></div>
+        </section>
+        <section><h2>Altitude</h2><div class="chart-container"><canvas id="altitudeChart" role="img" aria-label="Altitude over time"></canvas></div></section>
+        <section><h2>Heart rate</h2><div class="chart-container"><canvas id="heartRateChart" role="img" aria-label="Heart rate over time"></canvas></div></section>
+    </div>
+</main>
+<script src="region-splits.js"></script>
+<script src="region.js"></script>
 </body>
 </html>

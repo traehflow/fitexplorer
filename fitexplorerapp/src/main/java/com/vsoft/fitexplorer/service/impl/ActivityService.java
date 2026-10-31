@@ -1,5 +1,9 @@
 package com.vsoft.fitexplorer.service.impl;
 
+import com.vsoft.fitexplorer.dto.HeatmapPoint;
+import com.vsoft.fitexplorer.dto.HeatmapSpot;
+import com.vsoft.fitexplorer.dto.HeatmapSpotActivities;
+import com.vsoft.fitexplorer.dto.HeatmapViewport;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import com.garmin.fit.DateTime;
@@ -59,15 +63,20 @@ public class ActivityService {
     }
 
     public void saveActivity(FitFileData fitFileData, String activityName, String activityId) throws FileNotFoundException {
-        List<Coordinate> track = fitFileData.getCoordinates();
         var user = userRepository.loadUser("wolfheart@mail.com");
+        saveActivity(fitFileData, activityName, activityId, user, "/home/vladimir/activities/" + activityId);
+    }
+
+    public FitActivity saveActivity(FitFileData fitFileData, String activityName, String activityId,
+                                   UserData user, String originalFile) {
+        List<Coordinate> track = fitFileData.getCoordinates();
         FitActivity fitActivity = new FitActivity();
         fitActivity.setUserData(user);
         fitActivity.setStartTime(0L);
 
         fitActivity.setFitActivityType(fitFileParserService.convert(fitFileData.getSport()));
 
-        fitActivity.setOriginalFile("/home/vladimir/activities/" + activityId);
+        fitActivity.setOriginalFile(originalFile);
         fitActivity.setActivityName(activityName);
         fitActivity.setActivityId(activityId);
         fitActivity.setStartTimeLocal(fitFileData.getStartTimeLocal());
@@ -80,7 +89,7 @@ public class ActivityService {
         fitActivity.setAverageSpeed(fitFileData.getAverageSpeed());
         fitActivity.setMaxSpeed(fitFileData.getMaxSpeed());
         fitActivity.setStartTime(fitFileData.getStartTimeLocal() == null
-                ? null : fitFileData.getStartTimeLocal().getTime());
+                ? 0L : fitFileData.getStartTimeLocal().getTime());
 
         fitRepository.save(fitActivity);
 
@@ -122,6 +131,7 @@ public class ActivityService {
                 fitRepository.save(list);
             }
         }
+        return fitActivity;
     }
 
     public FitActivityDTO retrieveActivity( int id, int userId) {
@@ -202,13 +212,22 @@ public class ActivityService {
     }
 
     public void saveTcxFile(InputStream inputStream, String name) throws IOException {
+        saveTcxFile(inputStream, name, userRepository.loadUser("wolfheart@mail.com"),
+                "/home/vladimir/activities/" + name, "folder:" + name);
+    }
+
+    public FitActivity saveTcxFile(InputStream inputStream, String name, UserData owner,
+                                   String originalFile, String activityId) throws IOException {
         XmlMapper xmlMapper = new XmlMapper();
         xmlMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         TrainingCenterDatabase db = xmlMapper.readValue(inputStream, TrainingCenterDatabase.class);
 
         FitFileData fitFileData = new FitFileData();
-        if (!db.getActivities().isEmpty()) {
+        if (db.getActivities() != null && !db.getActivities().isEmpty()) {
             var metadata = db.getActivities().get(0);
+            if (metadata.getLap() == null || metadata.getLap().isEmpty() || metadata.getLap().get(0).getStartTime() == null) {
+                throw new IllegalArgumentException("TCX activity has no lap start time");
+            }
             logger.info("Extracting " + name + " from: " + metadata.getId());
             fitFileData.setActivityName(name);
             fitFileData.setDescription(metadata.getNotes());
@@ -245,9 +264,9 @@ public class ActivityService {
             }
 
             fitFileData.setCoordinates(list);
-            saveActivity(fitFileData, fitFileData.getActivityName(), String.valueOf(fitFileData.getActivityId()));
+            return saveActivity(fitFileData, name, activityId, owner, originalFile);
         } else {
-            logger.error("Empty activity: " + name);
+            throw new IllegalArgumentException("TCX file contains no activities");
         }
     }
 
@@ -289,7 +308,6 @@ public class ActivityService {
         float accumulatedElevationLoss = 0.F;
         float trackDistance = 0.F;
         long interval = 0;
-
 
         Short averageHeartrate = trackPoints.get(0).getHeartRate();
         Short maxHeartrate = trackPoints.get(0).getHeartRate();
@@ -398,6 +416,15 @@ public class ActivityService {
 
     public List<FitActivityDTO> listActivities(int userId) {
         return convertA(fitRepository.listFitActivities(userId));
+    }
+
+    public HeatmapSpotActivities loadSpotActivities(HeatmapSpot spot, int userId) {
+        return fitRepository.loadSpotActivities(spot, userId);
+    }
+
+    public List<HeatmapPoint> loadRegionalHeatmap(
+            HeatmapViewport viewport, int userId) {
+        return fitRepository.loadRegionalHeatmap(viewport, userId);
     }
 
     public Map<Pair<Double, Double>, Long> loadHeatMap(UserData userData) {

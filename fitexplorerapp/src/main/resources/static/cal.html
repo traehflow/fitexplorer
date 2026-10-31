@@ -8,9 +8,41 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/3.10.2/fullcalendar.min.js" crossorigin="anonymous"></script>
     <title>Activities Calendar</title>
+    <style>
+        .app-navigation {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.75rem 1.25rem;
+            color: #24312a;
+            background: #f4f6f2;
+            border-bottom: 1px solid #dfe5df;
+            font: 600 0.875rem/1.4 system-ui, sans-serif;
+        }
+        .app-navigation a { color: #315f47; text-decoration: none; }
+        .app-navigation a:hover { text-decoration: underline; }
+        .app-navigation-links { display: flex; gap: 1rem; }
+        .fc-day-grid-event .fc-content { white-space: normal; }
+        .calendar-day-total {
+            display: block;
+            clear: both;
+            padding: 0.125rem 0.25rem 0.25rem;
+            font: 600 0.75rem/1.3 system-ui, sans-serif;
+            color: #333;
+        }
+    </style>
 </head>
 <body>
 
+<header class="app-navigation">
+    <span>FitExplorer</span>
+    <nav class="app-navigation-links" aria-label="Main navigation">
+        <a href="cal.html" aria-current="page">Calendar</a>
+        <a href="heatmap.html">Heatmap</a>
+        <a href="asktrack.html">Ask about tracks</a>
+    </nav>
+</header>
 <div id="calendar"></div>
 
 <script src="calendar.js"></script>

@@ -34,9 +34,12 @@ repositories {
 dependencies {
 	implementation files('lib/fit.jar')
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.springframework.boot:spring-boot-starter-graphql'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'io.modelcontextprotocol.sdk:mcp-core:2.1.0'
+	implementation 'io.modelcontextprotocol.sdk:mcp-json-jackson2:2.1.0'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.1.0'
 	implementation('org.springframework.boot:spring-boot-starter-actuator')
 	implementation('io.jenetics:jpx:1.5.1')
@@ -111,5 +114,5 @@ task runAnotherMain(type: JavaExec) {
 }
 
 springBoot {
-	mainClass = 'com.vsoft.fitexplorer.ProbaApplication'
+	mainClass = 'com.vsoft.fitexplorer.FitApplication'
 }

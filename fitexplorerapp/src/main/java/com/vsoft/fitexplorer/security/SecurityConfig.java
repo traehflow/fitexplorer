@@ -26,6 +26,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
@@ -56,18 +57,19 @@ public class SecurityConfig {
                 .sessionManagement(x -> x.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests((authorizeHttpRequests) ->
                         authorizeHttpRequests
-                                .requestMatchers("/activities/**").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/swagger-ui.html").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/swagger-ui/*").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/calendar.js").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/region.html").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/cal.html").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/error").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/favicon.ico").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
-                                .requestMatchers("/**").hasAnyRole(new String[]{Roles.TRAINEE, Roles.ADMIN})
+                                .requestMatchers(new AntPathRequestMatcher("/activities/**")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/mcp")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/swagger-ui.html")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/swagger-ui/*")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/calendar.js")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/region.html")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/cal.html")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/error")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/favicon.ico")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
+                                .requestMatchers(new AntPathRequestMatcher("/**")).hasAnyRole(Roles.TRAINEE, Roles.ADMIN)
                 )
                 .formLogin( x -> {
-                    x.defaultSuccessUrl("/swagger-ui.html", true);
+                    x.defaultSuccessUrl("/cal.html", true);
                     x.loginPage("/login.html").permitAll();
                     x.loginProcessingUrl("/perform_login");
                     x.successHandler(customLoginSuccessHandler);

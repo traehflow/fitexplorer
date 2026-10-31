@@ -6,6 +6,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.orm.hibernate5.HibernateTransactionManager;
 import org.springframework.orm.hibernate5.LocalSessionFactoryBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -18,6 +19,7 @@ import java.util.Properties;
 @EnableTransactionManagement
 public class HibernateConf {
     @Bean(name="entityManagerFactory")
+    @DependsOnDatabaseInitialization
     public LocalSessionFactoryBean sessionFactory() {
         LocalSessionFactoryBean sessionFactory = new LocalSessionFactoryBean();
         sessionFactory.setDataSource(dataSource());
@@ -36,9 +38,11 @@ public class HibernateConf {
             String dbhost = StringUtils.defaultIfEmpty(System.getenv("DB_SERV"), "localhost");
         BasicDataSource dataSource = new BasicDataSource();
         dataSource.setDriverClassName("org.postgresql.Driver");
-        dataSource.setUrl("jdbc:postgresql://" + dbhost + ":5432/fitexplorer1");
-        dataSource.setUsername("postgres");
-        dataSource.setPassword("123");
+        String dbPort = StringUtils.defaultIfEmpty(System.getenv("DB_PORT"), "5432");
+        String dbName = StringUtils.defaultIfEmpty(System.getenv("DB_NAME"), "fitexplorer");
+        dataSource.setUrl("jdbc:postgresql://" + dbhost + ":" + dbPort + "/" + dbName);
+        dataSource.setUsername(StringUtils.defaultIfEmpty(System.getenv("DB_USER"), "postgres"));
+        dataSource.setPassword(StringUtils.defaultIfEmpty(System.getenv("DB_PASSWORD"), "123"));
 
         return dataSource;
     }
