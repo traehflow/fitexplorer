@@ -20,6 +20,10 @@
         .split-table { max-height: 320px; overflow: auto; margin-top: 1rem; }
         .split-toggle { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; font: inherit; cursor: pointer; }
         .split-toggle:disabled { cursor: not-allowed; }
+        .similar-routes { margin-bottom: 2rem; }
+        .similar-summary { padding: 0.75rem 1rem; border-left: 4px solid #47732c; background: #f3f6f0; }
+        .similar-list { padding-left: 1.5rem; }
+        .similar-list li { margin: 0.5rem 0; }
         table { width: 100%; border-collapse: collapse; text-align: left; }
         th, td { padding: 0.5rem; border-bottom: 1px solid #ddd; }
         th { position: sticky; top: 0; background: #fff; }
@@ -35,6 +39,15 @@
 </header>
 <div id="map-container"><div id="map"></div></div>
 <main>
+    <section class="similar-routes" aria-labelledby="similar-routes-heading">
+        <h2 id="similar-routes-heading">Similar routes</h2>
+        <p class="note">Compares your routes of the same activity type and similar distance. A match requires at least 70% of each route to be within 100 m of the other. Speed rankings use moving time and exclude stops.</p>
+        <p id="similar-routes-status" role="status">Checking your other activities…</p>
+        <div id="similar-routes-results" hidden>
+            <p id="similar-routes-summary" class="similar-summary"></p>
+            <ol id="similar-routes-list" class="similar-list"></ol>
+        </div>
+    </section>
     <section aria-labelledby="splits-heading">
         <h2 id="splits-heading">Time per kilometer</h2>
         <p class="note" id="splits-note">Elapsed time includes pauses. Kilometer crossings are estimated between recorded samples. The final partial kilometer is shown separately.</p>
@@ -50,9 +63,9 @@
     <div class="charts-container">
         <section id="speed-section" hidden aria-labelledby="speed-heading">
             <h2 id="speed-heading">Current speed</h2>
-            <p class="note">Speed in km/h, estimated from recorded distance or GPS points and smoothed with a 10-second average. Stops and missing readings are preserved.</p>
+            <p class="note">Speed in km/h, estimated from recorded distance or GPS points and smoothed with a 10-second average. Stopped intervals and missing readings appear as gaps.</p>
             <p id="speed-status" role="status"></p>
-            <div id="speed-chart-container" class="chart-container"><canvas id="speedChart" role="img" aria-label="Cycling speed in kilometers per hour over time"></canvas></div>
+            <div id="speed-chart-container" class="chart-container"><canvas id="speedChart" role="img" aria-label="Cycling speed in kilometers per hour while moving over time"></canvas></div>
         </section>
         <section><h2>Altitude</h2><div class="chart-container"><canvas id="altitudeChart" role="img" aria-label="Altitude over time"></canvas></div></section>
         <section><h2>Heart rate</h2><div class="chart-container"><canvas id="heartRateChart" role="img" aria-label="Heart rate over time"></canvas></div></section>

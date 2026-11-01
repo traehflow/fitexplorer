@@ -23,6 +23,21 @@
         .app-navigation a { color: #315f47; text-decoration: none; }
         .app-navigation a:hover { text-decoration: underline; }
         .app-navigation-links { display: flex; gap: 1rem; }
+        .calendar-year-navigation {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            font: 500 0.9rem/1.4 system-ui, sans-serif;
+        }
+        .calendar-year-navigation select { padding: 0.35rem 0.5rem; font: inherit; }
+        .calendar-year-navigation.in-calendar-toolbar {
+            display: inline-flex;
+            vertical-align: middle;
+            padding: 0;
+            margin-left: 0.75rem;
+            font-size: 0.875rem;
+        }
         .fc-day-grid-event .fc-content { white-space: normal; }
         .calendar-day-total {
             display: block;
@@ -43,6 +58,9 @@
         <a href="asktrack.html">Ask about tracks</a>
     </nav>
 </header>
+<div id="calendar-year-navigation" class="calendar-year-navigation">
+    <select id="calendar-year" aria-label="Jump to calendar year" disabled></select>
+</div>
 <div id="calendar"></div>
 
 <script src="calendar.js"></script>

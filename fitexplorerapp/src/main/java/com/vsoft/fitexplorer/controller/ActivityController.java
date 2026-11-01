@@ -13,6 +13,7 @@ import com.vsoft.fitexplorer.service.impl.ActivityService;
 import com.vsoft.fitexplorer.service.impl.MapMyRunSyncService;
 import com.vsoft.fitexplorer.service.impl.SyncService;
 import com.vsoft.fitexplorer.service.impl.FolderImportService;
+import com.vsoft.fitexplorer.service.impl.SimilarRouteService;
 import com.vsoft.fitexplorer.security.JwtUserDetailsService;
 import com.vsoft.fitexplorer.security.TokenManager;
 import jakarta.servlet.http.Cookie;
@@ -58,6 +59,7 @@ public class ActivityController {
     private MapMyRunSyncService mapMyRunSyncService;
 
     @Autowired private FolderImportService folderImportService;
+    @Autowired private SimilarRouteService similarRouteService;
     @Autowired private JwtUserDetailsService userDetailsService;
     @Autowired private TokenManager tokenManager;
 
@@ -96,6 +98,12 @@ public class ActivityController {
     @Transactional
     public FitActivityDTO showActivity(int id) {
         return activityService.retrieveActivity(id, userProfile.getUserId());
+    }
+
+    @GetMapping("/{id}/similar-routes")
+    @Operation(summary = "Find similar routes and rank their performance", description = "Compares routes owned by the signed-in user.")
+    public SimilarRouteService.SimilarRouteAnalysis similarRoutes(@PathVariable int id) {
+        return similarRouteService.findSimilarRoutes(id, userProfile.getUserId());
     }
 
     @GetMapping(value = "/heatmap/spot", produces = "application/json")

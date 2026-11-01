@@ -67,6 +67,8 @@ document.addEventListener('DOMContentLoaded', function() {
     .then(response => response.json())
     .then(data => {
       const dailyTotals = calendarDailyTotals(data);
+      const calendar = $('#calendar');
+      const yearPicker = document.getElementById('calendar-year');
 
       const events = data.map(activity => {
         const style = activityStyles[activity.fitActivityType] || activityStyles.OTHER;
@@ -84,7 +86,39 @@ document.addEventListener('DOMContentLoaded', function() {
 
       const { view, date } = parseUrlHash();
 
-      $('#calendar').fullCalendar({
+      const activityYears = data.map(activity => {
+        const timestamp = Number(activity.startTime);
+        return Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp).getFullYear() : null;
+      }).filter(year => year !== null && year >= 1900 && year <= 2100);
+      const currentYear = new Date().getFullYear();
+      const initialDate = date ? moment(date) : moment();
+      const initialYear = initialDate.isValid() ? initialDate.year() : currentYear;
+      const years = [...activityYears, currentYear, initialYear];
+      const firstYear = Math.min(...years);
+      const lastYear = Math.max(...years);
+      if (lastYear - firstYear <= 100) {
+        for (let year = firstYear; year <= lastYear; year++) {
+          const option = document.createElement('option');
+          option.value = String(year);
+          option.textContent = String(year);
+          yearPicker.appendChild(option);
+        }
+      } else {
+        [...new Set(years)].sort((a, b) => a - b).forEach(year => {
+          const option = document.createElement('option');
+          option.value = String(year);
+          option.textContent = String(year);
+          yearPicker.appendChild(option);
+        });
+      }
+      yearPicker.disabled = false;
+      yearPicker.addEventListener('change', () => {
+        const selectedYear = Number(yearPicker.value);
+        const currentDate = calendar.fullCalendar('getDate');
+        calendar.fullCalendar('gotoDate', currentDate.clone().year(selectedYear));
+      });
+
+      calendar.fullCalendar({
         events: events,
         eventRender: function(event, element) {
           element.attr('title', event.activityTypeLabel + ': ' + event.title);
@@ -98,6 +132,25 @@ document.addEventListener('DOMContentLoaded', function() {
         defaultView : view ? view : "month",
         defaultDate : date,
         viewRender: function(view, element) {
+              const shownYear = (view.intervalStart || view.start).year();
+              const calendarTitle = document.querySelector('#calendar .fc-center h2');
+              const yearNavigation = document.getElementById('calendar-year-navigation');
+              if (calendarTitle && view.name === 'month') {
+                calendarTitle.textContent = (view.intervalStart || view.start).format('MMMM');
+              }
+              if (calendarTitle && calendarTitle.nextElementSibling !== yearNavigation) {
+                calendarTitle.insertAdjacentElement('afterend', yearNavigation);
+                yearNavigation.classList.add('in-calendar-toolbar');
+              }
+              if (!Array.from(yearPicker.options).some(option => Number(option.value) === shownYear)) {
+                const option = document.createElement('option');
+                option.value = String(shownYear);
+                option.textContent = String(shownYear);
+                yearPicker.appendChild(option);
+                Array.from(yearPicker.options).sort((a, b) => Number(a.value) - Number(b.value))
+                  .forEach(option => yearPicker.appendChild(option));
+              }
+              yearPicker.value = String(shownYear);
               $('#calendar').find('.fc-day-top[data-date], .fc-day-header[data-date]').each(function() {
                 const cell = $(this);
                 const day = cell.attr('data-date');

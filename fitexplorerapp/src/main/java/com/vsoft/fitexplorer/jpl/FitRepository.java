@@ -376,6 +376,44 @@ public class FitRepository {
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<FitActivity> findRouteCandidates(int userId, FitActivityType type,
+                                                  double minDistance, double maxDistance, int limit) {
+        return entityManager.createQuery("SELECT a FROM FitActivity a "
+                        + "WHERE a.userData.id = :userId AND a.fitActivityType = :type "
+                        + "AND a.distance BETWEEN :minDistance AND :maxDistance "
+                        + "ORDER BY abs(a.distance - :targetDistance), a.startTime DESC", FitActivity.class)
+                .setParameter("userId", userId).setParameter("type", type)
+                .setParameter("minDistance", minDistance).setParameter("maxDistance", maxDistance)
+                .setParameter("targetDistance", (minDistance + maxDistance) / 2.0)
+                .setMaxResults(limit).getResultList();
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<Object[]> loadSampledRoutePoints(List<Integer> activityIds, int maxPointsPerRoute) {
+        if (activityIds == null || activityIds.isEmpty()) return List.of();
+        String placeholders = java.util.stream.IntStream.range(0, activityIds.size())
+                .mapToObj(index -> ":activityId" + index)
+                .collect(java.util.stream.Collectors.joining(", "));
+        String sql = "WITH ranked AS ("
+                + " SELECT fitactivity_id, timestamp, latitude, longitude,"
+                + " row_number() OVER (PARTITION BY fitactivity_id ORDER BY timestamp) AS point_number,"
+                + " count(*) OVER (PARTITION BY fitactivity_id) AS point_count"
+                + " FROM fitunit WHERE fitactivity_id IN (" + placeholders + ")"
+                + " AND latitude IS NOT NULL AND longitude IS NOT NULL"
+                + ") SELECT fitactivity_id, timestamp, latitude, longitude FROM ranked"
+                + " WHERE point_number = 1 OR point_number = point_count"
+                + " OR mod(point_number - 1, greatest(1, CAST(ceil(CAST(point_count - 1 AS numeric)"
+                + " / :sampleIntervals) AS bigint))) = 0"
+                + " ORDER BY fitactivity_id, timestamp";
+        var query = entityManager.createNativeQuery(sql)
+                .setParameter("sampleIntervals", Math.max(1, maxPointsPerRoute - 1));
+        for (int index = 0; index < activityIds.size(); index++) {
+            query.setParameter("activityId" + index, activityIds.get(index));
+        }
+        return query.getResultList();
+    }
+
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public long countTrackPointsForMcp(int activityId, int userId) {
         return entityManager.createQuery("SELECT count(u) FROM FitUnit u "
                         + "WHERE u.fitActivity.id = :activityId AND u.fitActivity.userData.id = :userId", Long.class)

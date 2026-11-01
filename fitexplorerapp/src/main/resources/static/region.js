@@ -4,6 +4,7 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 
 const activityId = new URLSearchParams(window.location.search).get('id');
+if (activityId) loadSimilarRoutes();
 fetch('/activities/val?' + new URLSearchParams({id: activityId}), {headers: {Accept: 'application/json'}})
     .then(response => {
         if (!response.ok) throw new Error('Activity request failed: ' + response.status);
@@ -31,12 +32,13 @@ fetch('/activities/val?' + new URLSearchParams({id: activityId}), {headers: {Acc
             + (splits.reduce((sum, split) => sum + split.distance, 0) / 1000).toFixed(2) + ' km';
         if (['CYCLING', 'E_BIKING'].includes(data.fitActivityType)) {
             document.getElementById('speed-section').hidden = false;
-            const speeds = smoothSpeeds(units, calculateCurrentSpeeds(units));
+            const speeds = smoothSpeeds(units, calculateCurrentSpeeds(units))
+                .map(speed => Number.isFinite(speed) && speed > 0 ? speed : null);
             if (speeds.some(Number.isFinite)) {
                 createTimeDiagram('speedChart', 'Speed (km/h)',
                     units.map((unit, index) => ({...unit, speed: speeds[index]})), 'speed');
             } else {
-                document.getElementById('speed-status').textContent = 'Not enough distance or GPS samples to calculate speed.';
+                document.getElementById('speed-status').textContent = 'No moving speed samples are available for this activity.';
                 document.getElementById('speed-chart-container').hidden = true;
             }
         }
@@ -53,6 +55,66 @@ fetch('/activities/val?' + new URLSearchParams({id: activityId}), {headers: {Acc
         document.getElementById('activity-status').textContent = 'Unable to load this activity. Please refresh to try again.';
         console.error('Error fetching activity:', error);
     });
+
+function loadSimilarRoutes() {
+    const status = document.getElementById('similar-routes-status');
+    fetch('/activities/' + encodeURIComponent(activityId) + '/similar-routes', {
+        headers: {Accept: 'application/json'}
+    })
+        .then(response => {
+            if (!response.ok) throw new Error('Similar route request failed');
+            return response.json();
+        })
+        .then(analysis => {
+            if (!analysis.similarActivityCount || !analysis.bestPerformance) {
+                status.textContent = 'No similar routes found in your other activities.';
+                return;
+            }
+            status.textContent = analysis.similarActivityCount + ' similar route'
+                + (analysis.similarActivityCount === 1 ? '' : 's') + ' found.';
+            const best = analysis.bestPerformance;
+            const summary = document.getElementById('similar-routes-summary');
+            summary.replaceChildren(document.createTextNode('Best performance: '
+                + formatRoutePerformance(best.performanceValue, analysis.performanceMetric) + ' — '));
+            summary.append(createRouteLink(best, analysis.activityType));
+            summary.append(document.createTextNode(', ' + formatRouteDate(best.startedAt)
+                + ' (' + best.similarityPercent + '% route match).'));
+            const list = document.getElementById('similar-routes-list');
+            analysis.routes.forEach(route => {
+                const item = document.createElement('li');
+                item.append(createRouteLink(route, analysis.activityType));
+                item.append(document.createTextNode(' · ' + formatRouteDate(route.startedAt) + ' · '
+                    + formatRoutePerformance(route.performanceValue, analysis.performanceMetric)
+                    + ' · ' + route.similarityPercent + '% route match'));
+                list.appendChild(item);
+            });
+            document.getElementById('similar-routes-results').hidden = false;
+        })
+        .catch(() => {
+            status.textContent = 'Unable to compare routes right now.';
+        });
+}
+
+function createRouteLink(route, activityType) {
+    const link = document.createElement('a');
+    link.href = 'region.html?' + new URLSearchParams({id: String(route.activityId)});
+    link.textContent = route.name || activityType;
+    return link;
+}
+
+function formatRoutePerformance(value, metric) {
+    if (metric === 'PACE_SECONDS_PER_KILOMETER') {
+        const seconds = Math.round(value);
+        return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + ' min/km';
+    }
+    return (value * 3.6).toFixed(1) + ' km/h moving';
+}
+
+function formatRouteDate(value) {
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'}).format(date)
+        : 'Date unavailable';
+}
 
 function createTimeDiagram(id, label, units, parameter) {
     new Chart(document.getElementById(id), {
