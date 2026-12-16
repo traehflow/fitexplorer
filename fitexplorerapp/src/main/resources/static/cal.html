@@ -3,26 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        if (new URLSearchParams(location.search).get('view') === 'feed') {
+            location.replace('feed.html');
+        }
+    </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/3.10.2/fullcalendar.min.css" crossorigin="anonymous">
     <script src="https://code.jquery.com/jquery-3.6.4.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/fullcalendar/3.10.2/fullcalendar.min.js" crossorigin="anonymous"></script>
     <title>Activities Calendar</title>
+    <link rel="stylesheet" href="activity-navigation.css">
     <style>
-        .app-navigation {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1rem;
-            padding: 0.75rem 1.25rem;
-            color: #24312a;
-            background: #f4f6f2;
-            border-bottom: 1px solid #dfe5df;
-            font: 600 0.875rem/1.4 system-ui, sans-serif;
-        }
-        .app-navigation a { color: #315f47; text-decoration: none; }
-        .app-navigation a:hover { text-decoration: underline; }
-        .app-navigation-links { display: flex; gap: 1rem; }
         .calendar-year-navigation {
             display: flex;
             align-items: center;
@@ -54,6 +46,7 @@
     <span>FitExplorer</span>
     <nav class="app-navigation-links" aria-label="Main navigation">
         <a href="cal.html" aria-current="page">Calendar</a>
+        <a href="feed.html">Feed</a>
         <a href="heatmap.html">Heatmap</a>
         <a href="asktrack.html">Ask about tracks</a>
     </nav>
@@ -63,7 +56,8 @@
 </div>
 <div id="calendar"></div>
 
-<script src="calendar.js"></script>
+<script src="activity-summary.js"></script>
+<script src="calendar.js?v=2"></script>
 
 </body>
 </html>

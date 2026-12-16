@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="activity-navigation.css">
+    <title>Activity feed</title>
+    <style>
+        #feed {
+            max-width: 48rem;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            color: #24312a;
+            font: 1rem/1.5 system-ui, sans-serif;
+        }
+        #feed h1 { margin-bottom: 0; font-size: 1.6rem; }
+        #feed p { margin-top: 0; color: #506258; }
+        #feed ol { list-style: none; padding: 0; }
+        #feed li { border-top: 1px solid #dfe5df; }
+        #feed li a {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.25rem 1rem;
+            padding: 1rem;
+            color: inherit;
+            text-decoration: none;
+        }
+        #feed li a:hover, #feed li a:focus-visible { background: #f4f6f2; }
+        #feed small { color: #506258; font-size: 0.9rem; }
+        #feed span { grid-column: 1 / -1; }
+        #feed button { padding: 0.5rem 1rem; font: inherit; cursor: pointer; }
+        @media (max-width: 32rem) {
+            #feed li a { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<header class="app-navigation">
+    <span>FitExplorer</span>
+    <nav class="app-navigation-links" aria-label="Main navigation">
+        <a href="cal.html">Calendar</a>
+        <a href="feed.html" aria-current="page">Feed</a>
+        <a href="heatmap.html">Heatmap</a>
+        <a href="asktrack.html">Ask about tracks</a>
+    </nav>
+</header>
+<main id="feed">
+    <h1>Activity feed</h1>
+    <p role="status">Loading activities…</p>
+    <ol></ol>
+    <button type="button" hidden>Show older activities</button>
+</main>
+<script src="activity-summary.js"></script>
+<script src="feed.js"></script>
+</body>
+</html>

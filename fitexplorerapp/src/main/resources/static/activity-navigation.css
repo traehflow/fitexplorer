@@ -1,0 +1,16 @@
+.app-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+    color: #24312a;
+    background: #f4f6f2;
+    border-bottom: 1px solid #dfe5df;
+    font: 600 0.875rem/1.4 system-ui, sans-serif;
+}
+.app-navigation a { color: #315f47; text-decoration: none; }
+.app-navigation a:hover { text-decoration: underline; }
+.app-navigation, .app-navigation-links { flex-wrap: wrap; }
+.app-navigation-links { display: flex; gap: 1rem; }
+.app-navigation a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
